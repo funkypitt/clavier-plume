@@ -961,6 +961,11 @@ class LatinIME : InputMethodServiceCompose(), LatinIMELegacy.SuggestionStripCont
 
         Log.i("LatinIME", "Device has been unlocked, reloading settings")
 
+        // Plume : le dossier de l'app n'est pas lisible avant le déverrouillage ; la version
+        // publique y supprime maintenant le journal qu'une version antérieure aurait laissé
+        // (sans effet en version privée, où le journal est déjà ouvert)
+        TypoLogger.init(this)
+
         // Every place that called getDefaultSharedPreferences now needs to be refreshed or call it again
         UserBinaryDictionary.resetUserDictionariesRequiringRecreation()
 

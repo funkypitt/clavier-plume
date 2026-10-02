@@ -38,6 +38,7 @@ import org.futo.inputmethod.engine.IMEMessage
 import org.futo.inputmethod.engine.general.ChineseIME
 import org.futo.inputmethod.engine.general.mozcUserProfileDir
 import org.futo.inputmethod.latin.R
+import org.futo.inputmethod.latin.utils.TypoLogger
 import org.futo.inputmethod.latin.utils.readAllBytesCompat
 import org.futo.inputmethod.latin.uix.PreferenceUtils.getDefaultSharedPreferences
 import org.futo.inputmethod.latin.uix.actions.clipboard.ClipboardFileName
@@ -238,6 +239,8 @@ object SettingsExporter {
         context.getExternalFilesDir(null)?.listFiles()?.filter { it.isFile }?.forEach { resourceFile ->
             // if includeHeavyResources, then only include this if its not a .dict
             // Plume : le journal de typos (typo_log.jsonl*) voyage toujours avec la config
+            // (version privée) ; la version publique n'en tient pas et n'en exporte jamais
+            if (TypoLogger.isExcludedFromBackups(resourceFile.name)) return@forEach
             if (resourceFile.extension == "dict" || includeHeavyResources
                 || resourceFile.name.startsWith("typo_log.jsonl")
                 || resourceFile.name == "plume_vocab.tsv") {
@@ -381,6 +384,10 @@ object SettingsExporter {
 
                     onClipboardImportedFlow.emit(clipboardFile)
                 }
+
+                // Plume : version publique — le journal d'une ancienne sauvegarde n'est pas restauré
+                entry.name.startsWith("ext/")
+                        && TypoLogger.isExcludedFromBackups(entry.name.splitSlash()) -> {}
 
                 entry.name.startsWith("ext/") -> {
                     File(extFilesDir, entry.name.splitSlash()).outputStream().use {

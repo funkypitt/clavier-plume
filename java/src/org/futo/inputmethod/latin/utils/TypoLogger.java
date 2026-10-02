@@ -24,6 +24,8 @@ package org.futo.inputmethod.latin.utils;
 import android.content.Context;
 import android.util.Log;
 
+import org.futo.inputmethod.latin.BuildConfig;
+
 import java.io.File;
 import java.io.FileWriter;
 import java.io.IOException;
@@ -64,12 +66,39 @@ public final class TypoLogger {
 
     /** Idempotent init. Safe to call from any thread. */
     public static void init(final Context context) {
+        // Plume : la version publique ne tient pas de journal. Rien n'est écrit (sInstance reste
+        // null, log() et countWord() ne font rien) et le fichier laissé par une version
+        // antérieure est supprimé au démarrage du clavier.
+        if (BuildConfig.PLUME_PUBLIC) {
+            deleteJournalFiles(context.getExternalFilesDir(null));
+            return;
+        }
         if (sInstance == null) {
             synchronized (TypoLogger.class) {
                 if (sInstance == null) {
                     sInstance = new TypoLogger(context.getApplicationContext());
                 }
             }
+        }
+    }
+
+    /** Vrai pour le journal et sa copie mise de côté (typo_log.jsonl, typo_log.jsonl.1). */
+    public static boolean isJournalFile(final String name) {
+        return name != null && name.startsWith(FILENAME);
+    }
+
+    /** Version publique : le journal ne sort pas dans « Exporter la configuration » et n'est
+     *  pas restauré depuis une sauvegarde qui en contient un. */
+    public static boolean isExcludedFromBackups(final String name) {
+        return BuildConfig.PLUME_PUBLIC && isJournalFile(name);
+    }
+
+    /** Supprime le journal et sa copie mise de côté du dossier donné. */
+    static void deleteJournalFiles(final File dir) {
+        final File[] files = dir == null ? null : dir.listFiles();
+        if (files == null) return;                     // dossier indisponible (téléphone verrouillé)
+        for (final File f : files) {
+            if (f.isFile() && isJournalFile(f.getName())) f.delete();
         }
     }
 
