@@ -50,6 +50,12 @@ val PlumeLanguages = listOf(
     Locale("fr", "CA"),
     Locale("en", "US"),
     Locale("en", "GB"),
+    // seconde langue au choix : dictionnaires de base hérités de FUTO, sans les règles propres au français
+    Locale("de"),
+    Locale("de", "CH"),
+    Locale("it"),
+    Locale("it", "CH"),
+    Locale("es"),
 )
 
 private val alphaRegex = Regex("[^a-zA-Z\\s]")
@@ -69,7 +75,7 @@ fun SelectLanguageScreen(navController: NavHostController = rememberNavControlle
 
     val systemLocale = remember { resources.configuration.locales[0] }
 
-    // Plume: closed list of languages (the fork ships FR/EN dictionaries only)
+    // Plume: closed list of languages (those the fork ships a dictionary for)
     val locales = remember {
         val allowed = PlumeLanguages.map { it.toLanguageTag() }
         layoutMapping.keys.filter { it.toLanguageTag() in allowed }.sortedBy {

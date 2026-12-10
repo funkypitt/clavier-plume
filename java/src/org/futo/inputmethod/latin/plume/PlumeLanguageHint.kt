@@ -35,6 +35,7 @@ object PlumeLanguageHint {
     /** L'autre langue installée (exactement deux langues), sinon null. */
     private fun otherLanguage(context: Context, active: Locale): Locale? {
         val keys = Subtypes.installedLanguageKeys(context)
+        PlumeRules.installedLanguages = keys.map { Subtypes.getLocale(it).language }.toSet()
         if (keys.size != 2) return null
         return keys.map { Subtypes.getLocale(it) }.firstOrNull { it.language != active.language }
     }
@@ -52,6 +53,7 @@ object PlumeLanguageHint {
     @JvmStatic
     fun onWordCommitted(context: Context, word: String, active: Locale, facilitator: DictionaryFacilitator) {
         if (word.isEmpty() || !word.any { it.isLetter() } || word.any { it.isDigit() }) return
+        if (PlumeLook.oneLanguage(context)) { reset(); return }      // une seule langue au clavier : rien à proposer
         val other = otherLanguage(context, active) ?: run { reset(); return }
         if (armed) { armed = false; cooldown = COOLDOWN_AFTER_DISMISS; run = 0 }   // proposé, pas pris
         if (cooldown > 0) { cooldown--; return }
@@ -69,9 +71,49 @@ object PlumeLanguageHint {
         if (run >= WORDS_NEEDED) armed = true
     }
 
+    /**
+     * 2.1.6 : vrai si [word] (ou sa minuscule) est un mot de l'autre langue installée et pas de la langue active.
+     * Sert à ne pas apprendre « and » en français. En mode « une langue à la fois » l'autre dictionnaire s'ouvre
+     * à la demande ; tant qu'il charge, la réponse est fausse (le mot attend alors sa validation suivante).
+     */
+    @JvmStatic
+    fun isOtherLanguageWord(context: Context, word: String, active: Locale, facilitator: DictionaryFacilitator): Boolean {
+        if (word.isEmpty()) return false
+        val other = otherLanguage(context, active) ?: return false
+        val forms = listOf(word, word.lowercase(active)).distinct()
+        if (forms.any { facilitator.isValidWordInLocale(it, active) }) return false
+        if (forms.any { facilitator.isValidWordInLocale(it, other) }) return true
+        ensureOtherDict(context, other)
+        return forms.any { otherDict?.isValidWord(it) == true }
+    }
+
+    /**
+     * Écran « Mots appris » : parmi [entries], ceux qui appartiennent au dictionnaire de l'autre langue installée
+     * (appris avant la 2.1.6), avec cette langue. Synchrone, ouvre les dictionnaires le temps de l'appel : à
+     * appeler hors du fil principal.
+     */
+    @JvmStatic
+    fun wordsOfOtherLanguage(context: Context, entries: List<PlumeVocab.Entry>): Map<PlumeVocab.Entry, Locale> {
+        val keys = Subtypes.installedLanguageKeys(context)
+        if (keys.size != 2) return emptyMap()
+        val result = HashMap<PlumeVocab.Entry, Locale>()
+        for (loc in keys.map { Subtypes.getLocale(it) }) {
+            val candidates = entries.filter { it.lang != loc.language }
+            if (candidates.isEmpty()) continue
+            val dict = try { DictionaryFactory.createMainDictionaryFromManager(context.applicationContext, loc) } catch (e: Exception) { null } ?: continue
+            try {
+                for (e in candidates) if (dict.isValidWord(e.word) || dict.isValidWord(e.word.lowercase(loc))) result[e] = loc
+            } finally {
+                dict.close()
+            }
+        }
+        return result
+    }
+
     /** Le chip en tête de barre quand l'indice est armé. */
     @JvmStatic
     fun inject(words: SuggestedWords?, context: Context, active: Locale, composing: Boolean): SuggestedWords? {
+        if (PlumeLook.oneLanguage(context)) return words
         if (!armed || composing) return words                   // entre deux mots seulement, comme le chip d'annulation
         val other = otherLanguage(context, active) ?: return words
         val ui = context.resources.configuration.locales[0]          // nom de la langue dans la langue de l'interface

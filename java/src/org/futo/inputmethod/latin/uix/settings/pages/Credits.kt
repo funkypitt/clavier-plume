@@ -169,6 +169,15 @@ fun CreditsScreen(navController: NavHostController = rememberNavController()) {
 
         PlumeParagraph(stringResource(R.string.plume_credits_header))
 
+        // Plume : la licence du clavier lui-même, texte complet, à un toucher (premier de la liste des tiers)
+        PlumeParagraph(stringResource(R.string.plume_about_modified_notice))
+        NavigationItem(
+            title = stringResource(R.string.plume_credits_license_title),
+            subtitle = stringResource(R.string.plume_credits_license_subtitle),
+            style = NavigationItemStyle.Misc,
+            navigate = { navController.navigate(Route.ThirdPartyInfo(0)) }
+        )
+
         CreditCategorySection(
             title = stringResource(R.string.credits_menu_team_translators_title),
             names = languageContribs,

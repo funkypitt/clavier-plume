@@ -409,6 +409,8 @@ object Subtypes {
         direction: Int
     ): String? {
         if(direction == 0) return null
+        // Plume : une seule langue au clavier, aucune bascule ne part du clavier
+        if(org.futo.inputmethod.latin.plume.PlumeLook.oneLanguage(context)) return null
 
         val enabledSubtypes = context.getSettingBlocking(SubtypesSetting).toList()
         val currentSubtype = context.getSettingBlocking(ActiveSubtype)
@@ -447,7 +449,9 @@ object Subtypes {
 @Preview
 fun LanguageSwitcherDialog(
     onDismiss: () -> Unit = { },
-    switchToIme: (InputMethodInfo) -> Unit = { }
+    switchToIme: (InputMethodInfo) -> Unit = { },
+    // Plume : sous verrou d'apparence, la liste ne propose que les langues, pas les autres claviers
+    lookLocked: Boolean = false
 ) {
     val inspection = LocalInspectionMode.current
     val context = LocalContext.current
@@ -479,7 +483,7 @@ fun LanguageSwitcherDialog(
     } else {
         remember {
             RichInputMethodManager.init(context)
-            RichInputMethodManager.getInstance().enabledInputMethodList.filter {
+            if(lookLocked) emptyList() else RichInputMethodManager.getInstance().enabledInputMethodList.filter {
                 it.packageName != context.packageName
             }
         }
@@ -561,7 +565,7 @@ fun LanguageSwitcherDialog(
 
             Row(modifier = Modifier.height(64.dp)) {
                 Spacer(modifier = Modifier.weight(1.0f))
-                TextButton(onClick = {
+                if(!lookLocked) TextButton(onClick = {
                     val inputMethodManager =
                         context.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
                     inputMethodManager.showInputMethodPicker()

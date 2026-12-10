@@ -113,6 +113,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import org.futo.inputmethod.engine.ExpandableSuggestionBarConfiguration
 import org.futo.inputmethod.latin.DisplayTop4Setting
 import org.futo.inputmethod.latin.R
+import org.futo.inputmethod.latin.plume.PlumeLook
 import org.futo.inputmethod.latin.SuggestedWords
 import org.futo.inputmethod.latin.SuggestedWords.SuggestedWordInfo
 import org.futo.inputmethod.latin.SuggestedWords.SuggestedWordInfo.KIND_EMOJI_SUGGESTION
@@ -631,7 +632,7 @@ fun ActionItemSmall(action: Action, onSelect: (Action) -> Unit, onLongSelect: (A
 
 
 @Composable
-fun ActionItems(onSelect: (Action) -> Unit, onLongSelect: (Action) -> Unit) {
+fun ActionItems(onSelect: (Action) -> Unit, onLongSelect: (Action) -> Unit, lookLocked: Boolean = false) {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current
     val actions = if(!LocalInspectionMode.current) {
@@ -652,8 +653,11 @@ fun ActionItems(onSelect: (Action) -> Unit, onLongSelect: (Action) -> Unit) {
         }
     }
 
-    val actionItems = remember(actions) {
-        actions.toActionList().toSet().toList()
+    // Plume : sous verrou d'apparence, les actions qui ne changent que l'apparence disparaissent
+    // Plume : avec une seule langue, la bascule de langue aussi
+    val oneLanguage = if(LocalInspectionMode.current) { false } else { useDataStoreValue(PlumeLook.OneLanguageSetting) }
+    val actionItems = remember(actions, lookLocked, oneLanguage) {
+        PlumeLook.visibleActions(actions.toActionList().toSet().toList(), lookLocked, oneLanguage)
     }
 
     val lazyListState = rememberLazyListState(scrollItemIndex, scrollItemOffset)
@@ -816,8 +820,10 @@ fun RowScope.PinnedActionItems(onSelect: (Action) -> Unit, onLongSelect: (Action
         PinnedActions.default
     }
 
-    val actionItems = remember(actions) {
-        actions.toActionList()
+    // Plume : avec une seule langue au clavier, le bouton rond « EN » / « FR » n'est pas là
+    val oneLanguage = if(LocalInspectionMode.current) { false } else { useDataStoreValue(PlumeLook.OneLanguageSetting) }
+    val actionItems = remember(actions, oneLanguage) {
+        PlumeLook.visibleActions(actions.toActionList(), locked = false, oneLanguage = oneLanguage)
     }
 
     actionItems.forEach {
@@ -853,6 +859,7 @@ fun ActionBar(
     onQuickClipDismiss: () -> Unit = {},
     needToUseExpandableSuggestionUi: Boolean = false,
     loading: Boolean = false,
+    lookLocked: Boolean = false,
 ) {
     val view = LocalView.current
     val context = LocalContext.current
@@ -884,7 +891,7 @@ fun ActionBar(
                     .weight(1.0f),
                 color = LocalKeyboardScheme.current.keyboardSurfaceDim//actionBarColor()
             ) {
-                ActionItems(onActionActivated, onActionAltActivated)
+                ActionItems(onActionActivated, onActionAltActivated, lookLocked)
             }
         }
 
@@ -897,20 +904,24 @@ fun ActionBar(
                 .weight(1.0f), color = actionBarColor()
         ) {
             Row(Modifier.safeKeyboardPadding()) {
-                ExpandActionsButton(isActionsExpanded) {
-                    toggleActionsExpanded()
+                // Plume : sous verrou d'apparence, la rangée d'actions reste comme elle est et
+                // le bouton qui la déplie ou la replie disparaît (sa place va aux suggestions)
+                if(!lookLocked) {
+                    ExpandActionsButton(isActionsExpanded) {
+                        toggleActionsExpanded()
 
-                    keyboardManagerForAction?.performHapticAndAudioFeedback(
-                        Constants.CODE_TAB,
-                        view
-                    )
+                        keyboardManagerForAction?.performHapticAndAudioFeedback(
+                            Constants.CODE_TAB,
+                            view
+                        )
+                    }
                 }
 
                 if(oldActionBar.value && isActionsExpanded) {
                     Box(modifier = Modifier
                         .weight(1.0f)
                         .fillMaxHeight()) {
-                        ActionItems(onActionActivated, onActionAltActivated)
+                        ActionItems(onActionActivated, onActionAltActivated, lookLocked)
                     }
                 } else {
                     if (importantNotice != null) {

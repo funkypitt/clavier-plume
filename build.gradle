@@ -173,6 +173,24 @@ final def plumeResLarge = {
     destDir
 }
 
+// Plume : dictionnaire PERSONNEL (noms et vocabulaire tirés des mails, mots appris) — flavor « prive » seulement.
+// plume/res-large-overlay-prive/ est hors git ; s'il est absent, le flavor prive garde le dictionnaire commun.
+final def plumeResLargePrive = {
+    final def destDir = file("$buildDir/generated/res-large-plume-prive")
+    tasks.register("preparePlumeResLargePrive", Copy) {
+        from('plume/res-large-overlay-prive')
+        into(destDir)
+        includeEmptyDirs = false
+        doFirst {
+            if (destDir.exists()) {
+                destDir.deleteDir()
+            }
+        }
+    }
+    preBuild.dependsOn("preparePlumeResLargePrive")
+    destDir
+}
+
 tasks.register('updateLocales', Exec) {
     workingDir = file('tools/make-keyboard-text-py')
     commandLine = [
@@ -352,6 +370,8 @@ android {
             dimension "buildType"
             applicationIdSuffix ".playstore"
             versionNameSuffix "-playstore"
+            // Plume : Google Play exige la cible 36 ; les autres variantes restent à 35
+            targetSdk 36
 
             buildConfigField "boolean", "IS_PLAYSTORE_BUILD", "true"
             buildConfigField "boolean", "UPDATE_CHECKING", "false"
@@ -396,6 +416,11 @@ android {
             java.srcDirs = ['common/src', 'java/src', 'java/stable/java']
             manifest.srcFile 'java/stable/AndroidManifest.xml'
             res.srcDirs = ['java/unstable/res', translationsWithoutEngValues('translations/devbuild')]
+        }
+
+        prive {
+            // Plume : le dictionnaire personnel (res-large-overlay-prive) passe devant celui de main
+            res.srcDirs = [plumeResLargePrive()]
         }
 
         androidTest {

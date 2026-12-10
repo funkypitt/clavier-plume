@@ -1291,6 +1291,56 @@ public final class InputLogic {
         mLastComposedWord = LastComposedWord.NOT_A_COMPOSED_WORD;          // plus rien à annuler proprement
     }
 
+    /**
+     * Plume (2.2.1) : mot composé à trait d'union. Le trait d'union sépare les mots, si bien que « aix-en-provence »
+     * était corrigé morceau par morceau et que l'entrée « Aix-en-Provence » du dictionnaire ne sortait jamais.
+     * Quand le mot en cours suit « lettres- », que la chaîne entière n'est pas valable telle quelle et que le
+     * dictionnaire a une entrée composée aux mêmes lettres (majuscules et accents mis à part), cette entrée
+     * remplace toute la chaîne. Le retour arrière l'annule comme une correction ordinaire.
+     * @return true si la chaîne a été validée ici (il n'y a plus de mot en cours).
+     */
+    private boolean plumeCommitCompound(final SettingsValues settingsValues, final int codePoint) {
+        if (!settingsValues.mAutoCorrectionEnabledPerUserSettings
+                || !Suggest.shouldCodePointAutocorrect(codePoint)
+                || mWordComposer.isBatchMode()
+                || plumeIsSensitiveField(settingsValues)) return false;
+        final String compound = org.futo.inputmethod.latin.plume.PlumeCompound.typedCompound(
+                mConnection.getTextBeforeCursor(64, 0), mWordComposer.getTypedWord());
+        if (compound == null || mConnection.textBeforeCursorLooksLikeURL()) return false;
+        // déjà un mot tel quel (« rond-point », ou « Rond-point » en tête de phrase) : rien à faire
+        final String decapitalized = compound.substring(0, 1).toLowerCase(settingsValues.mLocale)
+                + compound.substring(1);
+        if (mDictionaryFacilitator.isValidSpellingWord(compound)
+                || mDictionaryFacilitator.isValidSpellingWord(decapitalized)) return false;
+        final Keyboard keyboard = mImeHelper.getKeyboardSwitcher().getKeyboard();
+        if (keyboard == null) return false;
+        // le moteur ne doit pas être interrogé pendant qu'un calcul de suggestions tourne
+        if (!ensureSuggestionStripCompleted(settingsValues, "")) return false;
+        final int[] codePoints = StringUtils.toCodePointArray(compound);
+        final int[] coordinates = mImeHelper.getCodepointCoordinates(codePoints);
+        final WordComposer lookup = new WordComposer();
+        if (!lookup.setComposingWord(codePoints, coordinates)) return false;
+        final String chosen = org.futo.inputmethod.latin.plume.PlumeCompound.choose(compound,
+                mDictionaryFacilitator.getSuggestionResults(lookup.getComposedDataSnapshot(),
+                        NgramContext.EMPTY_PREV_WORDS_INFO, keyboard,
+                        new SettingsValuesForSuggestion(settingsValues.mBlockPotentiallyOffensive, false),
+                        Suggest.SESSION_ID_TYPING, SuggestedWords.INPUT_STYLE_TYPING));
+        if (chosen == null) return false;
+        // le mot en cours devient la chaîne entière, puis la chaîne est validée comme une correction
+        mConnection.finishComposingText();
+        mConnection.deleteTextBeforeCursor(compound.length());
+        if (!mWordComposer.setComposingWord(codePoints, coordinates)) {
+            mConnection.commitText(compound, 1);
+            return true;
+        }
+        commitChosenWord(settingsValues, chosen, LastComposedWord.COMMIT_TYPE_DECIDED_WORD,
+                StringUtils.newSingleCodePointString(codePoint), 0);
+        mConnection.commitCorrection(new CorrectionInfo(
+                mConnection.getExpectedSelectionEnd() - chosen.length(), "", chosen));
+        TypoLogger.log(compound, chosen, getDictionaryFacilitatorLocale().toString(), "auto_correct");
+        return true;
+    }
+
     private void handleSeparatorEvent(final Event event, final InputTransaction inputTransaction) {
         final int codePoint = event.mCodePoint;
         mPlumeSpaceConfirmed = false;
@@ -1309,6 +1359,10 @@ public final class InputLogic {
             resetComposingWord(settingsValues, false);
         }
         // isComposingWord() may have changed since we stored wasComposing
+        if (mWordComposer.isComposingWord() && plumeCommitCompound(settingsValues, codePoint)) {
+            // Plume : « aix-en-provence » → « Aix-en-Provence », la chaîne entière vient d'être validée
+            inputTransaction.setDidAutoCorrect();
+        }
         if (mWordComposer.isComposingWord()) {
             if (settingsValues.mAutoCorrectionEnabledPerUserSettings
                     && Suggest.shouldCodePointAutocorrect(codePoint)) {
@@ -2154,6 +2208,17 @@ public final class InputLogic {
         final boolean plumeUnknown = !mDictionaryFacilitator.isInShippedDictionary(plumeWord);
         final int plumeCount = org.futo.inputmethod.latin.plume.PlumeVocab.count(
                 plumeWord, getDictionaryFacilitatorLocale());
+        // Plume 2.1.6 : un mot de l'autre langue installée (« and » en français, mode « Robuste ») n'est ni appris
+        // ni mis en attente : on change de langue pour l'écrire (signalé par l'utilisateur le 2026-11-09)
+        if (plumeUnknown && getDictionaryFacilitatorLocale() != null
+                && org.futo.inputmethod.latin.plume.PlumeLanguageHint.isOtherLanguageWord(
+                        mImeHelper.getContext(), plumeWord, getDictionaryFacilitatorLocale(), mDictionaryFacilitator)) {
+            return;
+        }
+        // Plume 2.1.6 : les validations 1 et 2 sont visibles dans l'écran « Mots appris » (« en cours »)
+        if (plumeUnknown && plumeCount < org.futo.inputmethod.latin.plume.PlumeVocab.LEARN_AT) {
+            org.futo.inputmethod.latin.plume.PlumeVocab.markPending(plumeWord, getDictionaryFacilitatorLocale());
+        }
         if (plumeUnknown && plumeCount < org.futo.inputmethod.latin.plume.PlumeVocab.LEARN_AT - 1) return;
         final long timeStampInSeconds = TimeUnit.MILLISECONDS.toSeconds(
                 System.currentTimeMillis());

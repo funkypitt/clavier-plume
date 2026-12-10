@@ -610,6 +610,9 @@ public class LatinIMELegacy implements KeyboardActionListener,
     private boolean canDoLanguageSwitch() {
         SettingsValues settings = mSettings.getCurrent();
 
+        // Plume : une seule langue au clavier, ni glissement sur la barre d'espace ni liste des langues
+        if(org.futo.inputmethod.latin.plume.PlumeLook.oneLanguage(mInputMethodService)) return false;
+
         return settings.mInputAttributes.mLocaleOverride == null
                 && settings.mInputAttributes.mLayoutOverride == null;
     }

@@ -26,7 +26,10 @@ fun License.text(context: Context) = when(this) {
     License.CC_BY_SA_3_0 -> "Creative Commons Attribution-ShareAlike 3.0 Unported (CC BY-SA 3.0)\nhttps://creativecommons.org/licenses/by-sa/3.0/legalcode"
     License.LGPL_2_1 -> "GNU Lesser General Public License, version 2.1 or later\nhttps://www.gnu.org/licenses/old-licenses/lgpl-2.1.html"
     License.MPL_2_0 -> "Mozilla Public License, version 2.0\nhttps://www.mozilla.org/MPL/2.0/"
-    License.FUTO_SOURCE_FIRST_1_1 -> "FUTO Source First License 1.1 — usage, modification et redistribution non commerciaux ; Clavier Plume est une version modifiée.\nhttps://github.com/futo-org/android-keyboard/blob/master/LICENSE.md"
+    // Plume : le texte complet de la licence est dans l'app (la licence demande que toute personne
+    // qui reçoit le logiciel en reçoive aussi les termes ; le clavier n'a pas d'accès à Internet).
+    License.FUTO_SOURCE_FIRST_1_1 -> "FUTO Source First License 1.1 — usage, modification et redistribution non commerciaux ; Clavier Plume est une version modifiée de FUTO Keyboard.\nhttps://github.com/futo-org/android-keyboard/blob/master/LICENSE.md\n\n" +
+        context.resources.openRawResource(org.futo.inputmethod.latin.R.raw.futo_source_first_license).bufferedReader().use { it.readText() }
     License.OFL1_1 ->
         """This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:

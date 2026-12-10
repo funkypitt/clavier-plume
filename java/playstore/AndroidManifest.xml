@@ -1,4 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- Plume, version Google Play : ce que cette version n'utilise pas n'est pas demandé.
+         Photos : seul le presse-papiers s'en servait (captures d'écran), fonction retirée ici ;
+         Google Play réserve ces permissions aux apps dont c'est la fonction principale. -->
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" tools:node="remove" />
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" tools:node="remove" />
+
+    <!-- Service de premier plan, veille et notifications : seul l'entraînement du modèle de langue
+         sur le téléphone s'en servait, retiré de cette version (voir ModelManage.kt, ModelManager.kt). -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" tools:node="remove" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" tools:node="remove" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" tools:node="remove" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" tools:node="remove" />
+
+    <!-- Le récepteur du démarrage ne fait qu'écrire une ligne au journal. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" tools:node="remove" />
 </manifest>

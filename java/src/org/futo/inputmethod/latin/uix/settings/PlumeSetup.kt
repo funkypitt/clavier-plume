@@ -126,7 +126,7 @@ fun PlumeSetupWizard(inputMethodEnabled: Boolean, inputMethodSelected: Boolean, 
                 0 -> StepWelcome()
                 1 -> StepLanguage(primary, frVariant, enVariant, { primary = it },
                     { v -> frVariant = v; if (!layoutTouched) frLayout = when (v) { "fr_CH" -> "qwertz"; "fr_CA" -> "qwerty"; else -> "azerty" } },
-                    { enVariant = it })
+                    { v -> enVariant = v; enLayout = secondLayouts(v, frLayout).first() })
                 2 -> StepLayouts(primary, frVariant, enVariant, frLayout, enLayout, { frLayout = it; layoutTouched = true }, { enLayout = it })
                 3 -> StepBilingual(bothLanguages) { bothLanguages = it }
                 4 -> StepActivate(inputMethodEnabled, inputMethodSelected)
@@ -232,7 +232,7 @@ private fun StepLanguage(primary: String, frVariant: String, enVariant: String,
     Title(stringResource(R.string.plume_setup_language_title))
     Body(stringResource(R.string.plume_setup_language_body))
     ChoiceCard("Français", stringResource(R.string.plume_setup_language_fr_subtitle), primary == "fr", { setPrimary("fr") })
-    ChoiceCard("English", stringResource(R.string.plume_setup_language_en_subtitle), primary == "en", { setPrimary("en") })
+    ChoiceCard(secondName(enVariant), stringResource(if (enVariant.startsWith("en")) R.string.plume_setup_language_en_subtitle else R.string.plume_setup_language_other_subtitle), primary == "en", { setPrimary("en") })
     Spacer(Modifier.height(12.dp))
     Text(stringResource(R.string.plume_setup_language_variant_fr), style = Typography.SmallMl, modifier = Modifier.padding(bottom = 6.dp))
     Row {
@@ -242,10 +242,33 @@ private fun StepLanguage(primary: String, frVariant: String, enVariant: String,
     }
     Spacer(Modifier.height(10.dp))
     Text(stringResource(R.string.plume_setup_language_variant_en), style = Typography.SmallMl, modifier = Modifier.padding(bottom = 6.dp))
+    // la seconde langue : l'anglais par défaut ; les autres ont la correction de base, sans les règles propres au français
     Row {
-        Chip("US", enVariant == "en_US") { setEn("en_US") }
-        Chip("UK", enVariant == "en_GB") { setEn("en_GB") }
+        Chip("English (US)", enVariant == "en_US") { setEn("en_US") }
+        Chip("English (UK)", enVariant == "en_GB") { setEn("en_GB") }
     }
+    Spacer(Modifier.height(6.dp))
+    Row {
+        Chip("Deutsch", enVariant == "de") { setEn("de") }
+        Chip("Deutsch (CH)", enVariant == "de_CH") { setEn("de_CH") }
+    }
+    Spacer(Modifier.height(6.dp))
+    Row {
+        Chip("Italiano", enVariant == "it") { setEn("it") }
+        Chip("Español", enVariant == "es") { setEn("es") }
+    }
+    if (!enVariant.startsWith("en")) { Spacer(Modifier.height(10.dp)); Body(stringResource(R.string.plume_setup_language_second_note)) }
+}
+
+/** The name of the second language, in that language. */
+private fun secondName(variant: String) = when (variant.substringBefore('_')) { "de" -> "Deutsch"; "it" -> "Italiano"; "es" -> "Español"; else -> "English" }
+
+/** The layouts offered for the second language, the default first: the same family as the French one where that makes sense. */
+private fun secondLayouts(variant: String, frLayout: String): List<String> = when (variant.substringBefore('_')) {
+    "de" -> listOf("qwertz", "german", "swiss", "qwerty")
+    "it" -> if (frLayout == "qwertz" || frLayout == "swiss") listOf("qwertz", "swiss", "qwerty") else listOf("qwerty", "qwertz")
+    "es" -> listOf("spanish", "qwerty", "qwertz")
+    else -> if (frLayout == "qwertz" || frLayout == "swiss") listOf("qwertz", "qwerty") else listOf("qwerty", "qwertz")
 }
 
 @Composable
@@ -273,8 +296,8 @@ private fun StepLayouts(primary: String, frVariant: String, enVariant: String, f
             val frIds = listOf("qwertz", "swiss", "azerty", "qwerty")
             for (id in listOf(frLayout) + frIds.filter { it != frLayout }) LayoutChoice(id, frLocale, frLayout == id) { setFr(id) }
         } else {
-            Text(stringResource(R.string.plume_setup_layout_for_en), style = Typography.Body.MediumMl, modifier = Modifier.padding(top = 8.dp, bottom = 4.dp))
-            val enIds = listOf("qwerty", "qwertz")
+            Text(if (enVariant.startsWith("en")) stringResource(R.string.plume_setup_layout_for_en) else secondName(enVariant), style = Typography.Body.MediumMl, modifier = Modifier.padding(top = 8.dp, bottom = 4.dp))
+            val enIds = secondLayouts(enVariant, frLayout)
             for (id in listOf(enLayout) + enIds.filter { it != enLayout }) LayoutChoice(id, enLocale, enLayout == id) { setEn(id) }
         }
     }

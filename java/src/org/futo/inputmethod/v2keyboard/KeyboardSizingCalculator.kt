@@ -346,6 +346,10 @@ class KeyboardSizingCalculator(val context: Context, val uixManager: UixManager)
         )) ?: getDefaultSettingForKind(sizeStateProvider.currentSizeState, context)
 
     fun editSavedSettings(transform: (SavedKeyboardSizingSettings) -> SavedKeyboardSizingSettings) {
+        // Plume : verrou d'apparence, dernier rempart. Taille, mode et position ne s'enregistrent
+        // que depuis le clavier : sous verrou, rien ne s'écrit (sauf dans l'écran « Taille » des réglages)
+        if(uixManager.plumeLookLocked) return
+
         val sizeState = sizeStateProvider.currentSizeState
 
         val savedSettings = SavedKeyboardSizingSettings.fromJsonString(context.getSettingBlocking(

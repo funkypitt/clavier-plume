@@ -46,6 +46,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.futo.inputmethod.latin.R
+import org.futo.inputmethod.latin.plume.PlumeLook
 import org.futo.inputmethod.latin.uix.Action
 import org.futo.inputmethod.latin.uix.ActionWindow
 import org.futo.inputmethod.latin.uix.LocalKeyboardScheme
@@ -132,11 +133,19 @@ fun MoreActionsView() {
         actionList.toActionEditorItems().ensureWellFormed().toActionMap()
     }
 
-    val actions = remember(actionList) {
-        (map[ActionCategory.Favorites] ?: listOf()) +
+    // Plume : sous verrou d'apparence, les actions qui ne changent que l'apparence disparaissent
+    val lookLocked = if(LocalInspectionMode.current) { false } else { useDataStoreValue(PlumeLook.LockSetting) }
+
+    val oneLanguage = if(LocalInspectionMode.current) { false } else { useDataStoreValue(PlumeLook.OneLanguageSetting) }
+
+    val actions = remember(actionList, lookLocked, oneLanguage) {
+        PlumeLook.visibleActions(
+            (map[ActionCategory.Favorites] ?: listOf()) +
                 (map[ActionCategory.ActionKey] ?: listOf()) +
                 (map[ActionCategory.PinnedKey] ?: listOf()) +
-                (map[ActionCategory.More]      ?: listOf())
+                (map[ActionCategory.More]      ?: listOf()),
+            lookLocked, oneLanguage
+        )
     }
 
     if(actions.isEmpty()) {
@@ -301,8 +310,11 @@ val MoreActionsAction = Action(
             override fun WindowTitleBar(rowScope: RowScope) {
                 super.WindowTitleBar(rowScope)
 
-                OutlinedButton(onClick = { manager.showActionEditor() }, modifier = Modifier.padding(8.dp, 0.dp)) {
-                    Text(stringResource(R.string.action_editor_edit_actions), color = LocalKeyboardScheme.current.onSurface)
+                // Plume : sous verrou d'apparence, la barre d'actions ne se réorganise pas d'ici
+                if(!useDataStoreValue(PlumeLook.LockSetting)) {
+                    OutlinedButton(onClick = { manager.showActionEditor() }, modifier = Modifier.padding(8.dp, 0.dp)) {
+                        Text(stringResource(R.string.action_editor_edit_actions), color = LocalKeyboardScheme.current.onSurface)
+                    }
                 }
             }
         }

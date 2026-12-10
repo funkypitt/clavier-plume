@@ -1,6 +1,7 @@
 # Clavier Plume
 
-Clavier Android français / anglais fait d'abord pour bien écrire le français : élisions, accents,
+Clavier Android français, avec une seconde langue au choix, fait d'abord pour bien écrire le
+français : élisions, accents,
 traits d'union et typographie justes. La correction vient du dictionnaire et de la grammaire, sans
 modèle de langue. Hors ligne, sans publicité ni télémétrie : l'app n'a pas la permission Internet.
 C'est une **version modifiée de [FUTO Keyboard](https://github.com/futo-org/android-keyboard)**.
@@ -10,7 +11,7 @@ C'est une **version modifiée de [FUTO Keyboard](https://github.com/futo-org/and
 - Élisions générées par la grammaire et validées contre Dicollecte, pas devinées : « l'hôtel » oui, « l'haricot » non ; « j'aime » oui, « j'aimes » non.
 - Accents et traits d'union retrouvés : « voila » → « voilà », « coeur » → « cœur », « rappelle-moi », « a-t-il ».
 - Typographie : apostrophe courbe, espaces insécables avant `; : ! ?`, guillemets « ». Pas de majuscule après « etc. », « cf. », « M. » ; une URL ou une adresse e-mail n'est ni corrigée, ni coupée, ni capitalisée.
-- Deux langues : la touche EN/FR bascule, la barre d'espace aussi par glissement ; après trois mots dans l'autre langue, la barre propose de changer. Au choix (prise en main, puis Langues) : une langue à la fois — le défaut — ou les deux dictionnaires ensemble.
+- Deux langues : le français et une seconde, anglais, allemand, italien ou espagnol (l'allemand, l'italien et l'espagnol ont un dictionnaire et la correction de base, sans les règles propres au français). La touche de langue bascule, la barre d'espace aussi par glissement ; après trois mots dans l'autre langue, la barre propose de changer. Au choix (prise en main, puis Langues) : une langue à la fois — le défaut — ou les deux dictionnaires ensemble.
 - Un mot inconnu n'est retenu qu'à sa troisième validation ; effacé au retour arrière, il est désappris ; ★ le garde d'un toucher ; l'écran « Mots appris » permet de l'oublier.
 - Vos mots : import d'une liste (texte, CSV, export Gboard, Hunspell, LibreOffice) dans le dictionnaire personnel.
 - Dictionnaire : Lexique 3.83, noms propres et bigrammes du corpus de Leipzig, vocabulaire récent de LanguageTool, vocabulaire passif du Littré (reconnu s'il est tapé, jamais proposé).
@@ -49,11 +50,13 @@ de FUTO Keyboard ; les modifications sont décrites dans [NOTICE-PLUME.md](NOTIC
 avec les sources de données et leurs licences (Lexique CC BY-SA, Leipzig CC BY, Littré
 CC BY-SA, LanguageTool LGPL, LibreOffice MPL, Selawik OFL).
 
+Confidentialité : l'app ne collecte rien et n'envoie rien, voir [PRIVACY.md](PRIVACY.md).
+
 ---
 
-*Clavier Plume is a French/English Android keyboard derived from FUTO Keyboard, focused on
-correct French elision, accents and typography, with a bilingual toggle key and cautious word
-learning. Non-commercial licence (FUTO Source First 1.1). Nothing leaves the device.*
+*Clavier Plume is a French Android keyboard derived from FUTO Keyboard, focused on correct
+French elision, accents and typography, with a second language of your choice (English, German,
+Italian or Spanish) on a toggle key, and cautious word learning. Non-commercial licence (FUTO Source First 1.1). Nothing leaves the device.*
 
 ## Crédits / Credits
 

@@ -16,15 +16,18 @@ fun NavGraphBuilder.addModelManagerNavigation(
     navController: NavHostController
 ) {
     composable("models") { ModelListScreen(navController) }
-    composable("finetune/{modelPath}") {
-        val path = it.arguments!!.getString("modelPath")!!.urlDecode()
-        FinetuneModelScreen(
-            File(path), navController
-        )
+    // Plume : pas d'entraînement sur le téléphone dans la version Google Play
+    if(!org.futo.inputmethod.latin.BuildConfig.IS_PLAYSTORE_BUILD) {
+        composable("finetune/{modelPath}") {
+            val path = it.arguments!!.getString("modelPath")!!.urlDecode()
+            FinetuneModelScreen(
+                File(path), navController
+            )
 
-    }
-    composable("finetune") {
-        FinetuneModelScreen(file = null, navController = navController)
+        }
+        composable("finetune") {
+            FinetuneModelScreen(file = null, navController = navController)
+        }
     }
     composable("model/{modelPath}") {
         val path = it.arguments!!.getString("modelPath")!!.urlDecode()

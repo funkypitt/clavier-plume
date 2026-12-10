@@ -12,6 +12,9 @@
     <string name="plume_home_about">About</string>
 
     <!-- Keyboard -->
+    <string name="plume_section_lock">Lock</string>
+    <string name="plume_lock_look">Lock the look of the keyboard</string>
+    <string name="plume_lock_look_subtitle">Nothing touched on the keyboard can change its theme, size or layout. Settings can still be changed here.</string>
     <string name="plume_section_size">Size</string>
     <string name="plume_keyboard_size_title">Size and keyboard modes</string>
     <string name="plume_keyboard_size_subtitle">Resize, one-handed, floating, split</string>
@@ -62,6 +65,8 @@
     <string name="plume_action_key_subtitle">Opens the emoji panel</string>
     <string name="plume_language_key">Language switch key</string>
     <string name="plume_language_key_subtitle">Replaces the emoji key with a language key</string>
+    <string name="plume_one_language">One language on the keyboard</string>
+    <string name="plume_one_language_subtitle">Nothing touched on the keyboard changes the language: no round “EN” or “FR” button, no swipe on the space bar, no language list. The language is chosen here in the settings.</string>
     <string name="plume_section_voice">Voice input</string>
     <string name="plume_voice_key">Microphone key</string>
     <string name="plume_voice_key_subtitle">Dictate text from the suggestion bar</string>
@@ -85,6 +90,8 @@
     <string name="credits">Pierre Gallaz · developed with Claude Code</string>
     <string name="plume_about_licenses">Licences and credits</string>
     <string name="plume_about_licenses_subtitle">Contributors, third-party libraries</string>
+    <string name="plume_credits_license_title">Licence of Clavier Plume</string>
+    <string name="plume_credits_license_subtitle">FUTO Source First License 1.1, full text</string>
     <string name="plume_credits_header">Clavier Plume is based on FUTO Keyboard. Thanks to the people below.</string>
 
     <!-- Languages -->
@@ -94,7 +101,18 @@
     <string name="plume_languages_remove">Remove this language</string>
     <string name="plume_learned_words">Learned words</string>
     <string name="plume_learned_words_subtitle">Words the keyboard picked up, forget them in one tap</string>
-    <string name="plume_learned_words_tip">A word missing from the dictionary is kept after its third use. ★ keeps it for good in the personal dictionary. Forgetting removes it from suggestions; it can be learned again. The blacklist bans it for good.</string>
+    <string name="plume_learned_words_tip">A word missing from the dictionary is kept after its third use: validated with a space, picked in quotes in the bar, or restored after a correction. Deleting it right away undoes one use. Nothing is learned in private fields (passwords, addresses, private browsing, incognito keyboards), nor for words of the other language. ★ keeps a word for good in the personal dictionary. Forgetting removes it from suggestions; it can be learned again. The blacklist bans it for good.</string>
+    <string name="plume_learned_words_pending">Being learned</string>
+    <plurals name="plume_learned_words_pending_count">
+        <item quantity="one">%1$d use of %2$d</item>
+        <item quantity="other">%1$d uses of %2$d</item>
+    </plurals>
+    <string name="plume_learned_words_pending_drop">Drop</string>
+    <plurals name="plume_learned_words_foreign_forget">
+        <item quantity="one">Forget %d word of the other language</item>
+        <item quantity="other">Forget %d words of the other language</item>
+    </plurals>
+    <string name="plume_learned_words_foreign_hint">They are no longer learned: switch language to write them.</string>
     <string name="plume_learned_words_none">No learned words yet.</string>
     <string name="plume_learned_words_forget">Forget</string>
     <plurals name="plume_learned_words_count">
@@ -108,7 +126,7 @@
     <string name="plume_setup_next">Next</string>
     <string name="plume_setup_finish">Done</string>
     <string name="plume_setup_welcome_title">Clavier Plume</string>
-    <string name="plume_setup_welcome_body">A French and English keyboard, built first for writing French well. One minute to set up.</string>
+    <string name="plume_setup_welcome_body">A French keyboard with a second language of your choice, built first for writing French well. One minute to set up.</string>
     <string name="plume_setup_welcome_differs_title">What sets it apart</string>
     <string name="plume_setup_welcome_differs">Commercial keyboards are designed for English, and most open-source keyboards reuse their engine as is. Plume knows French elision (l\', d\', qu\'), recovers accents, respects French typography, switches languages with one key, and only learns a word after seeing it three times.</string>
     <string name="plume_setup_welcome_privacy">Offline, no account, no ads: nothing leaves your phone.</string>
@@ -117,7 +135,9 @@
     <string name="plume_setup_language_fr_subtitle">Curly apostrophe, non-breaking spaces, « » quotes</string>
     <string name="plume_setup_language_en_subtitle">English spelling and punctuation</string>
     <string name="plume_setup_language_variant_fr">French of</string>
-    <string name="plume_setup_language_variant_en">English</string>
+    <string name="plume_setup_language_variant_en">Second language</string>
+    <string name="plume_setup_language_other_subtitle">Basic correction, without the rules made for French</string>
+    <string name="plume_setup_language_second_note">German, Italian and Spanish come with a dictionary and basic correction. The elisions, accents and typography of Clavier Plume are made for French.</string>
     <string name="plume_setup_layout_title">Your layouts</string>
     <string name="plume_setup_layout_body">Suggested from the phone\'s region. Accents stay available with a long press on every layout.</string>
     <string name="plume_setup_layout_for_fr">For French</string>
@@ -137,13 +157,13 @@
     <string name="plume_setup_vibrate_subtitle">A light touch under the finger</string>
     <string name="plume_setup_basics_title">The basics</string>
     <string name="plume_setup_basics_lang_title">Switch language</string>
-    <string name="plume_setup_basics_lang_body">The EN / FR key switches instantly. Swiping the space bar does the same.</string>
+    <string name="plume_setup_basics_lang_body">The language key switches instantly. Swiping the space bar does the same.</string>
     <string name="plume_setup_basics_space_title">Move the cursor</string>
     <string name="plume_setup_basics_space_body">Long-press the space bar, then slide: the keyboard becomes a trackpad.</string>
     <string name="plume_setup_basics_bar_title">Read the suggestion bar</string>
     <string name="plume_setup_basics_bar_body">The middle word is applied on space. The word in quotes is exactly what you typed: tap it to keep it.</string>
     <string name="plume_setup_basics_learn_title">Learn and forget</string>
-    <string name="plume_setup_basics_learn_body">A new word is kept after its second use. The ↶ chip undoes a correction. Long-press a suggestion to forget it.</string>
+    <string name="plume_setup_basics_learn_body">A new word is kept after its third use. The ↶ chip undoes a correction. Long-press a suggestion to forget it.</string>
     <string name="plume_setup_basics_voice_title">Dictate</string>
     <string name="plume_setup_basics_voice_body">The microphone dictates offline, in French and English. The phone asks for microphone access on first use.</string>
     <string name="plume_setup_contacts_title">Your contacts, optional</string>
@@ -152,7 +172,7 @@
     <string name="plume_setup_contacts_done">Contacts recognised ✓</string>
     <string name="plume_setup_try_title">Try it</string>
     <string name="plume_setup_try_body_fr">Type the French words without accents or apostrophes, a space after each: “jaime lordinateur voila”. Watch the suggestion bar and the result.</string>
-    <string name="plume_setup_try_body_en">Type a few words and watch the suggestion bar; tap the EN / FR key to switch language.</string>
+    <string name="plume_setup_try_body_en">Type a few words and watch the suggestion bar; the language key switches to French.</string>
     <string name="plume_setup_try_placeholder">Try typing here…</string>
     <string name="plume_setup_try_after">Everything else lives in the settings, seven screens. This walkthrough stays available under About.</string>
     <string name="plume_about_restart_setup">Redo the walkthrough</string>
@@ -175,7 +195,7 @@
     <string name="plume_voice_precise_tip">The 244 model is the most accurate but slower. Download it with the browser, then use Import a file below and choose the language.</string>
     <string name="plume_languages_mode_title">Both languages</string>
     <string name="plume_languages_mode_both">Effortless — both languages at the same time</string>
-    <string name="plume_languages_mode_both_subtitle">Both dictionaries are consulted; the language you are typing in takes precedence. The EN/FR key still sets the layout and the typography.</string>
+    <string name="plume_languages_mode_both_subtitle">Both dictionaries are consulted; the language you are typing in takes precedence. The language key still sets the layout and the typography.</string>
     <string name="plume_languages_mode_one">Robust — one language at a time</string>
     <string name="plume_languages_mode_one_subtitle">Only the active language corrects; a word from the other language is treated as a typo until you switch.</string>
     <string name="plume_hint_switch_language">Switch to %1$s?</string>
@@ -185,6 +205,6 @@
     <string name="plume_pdict_import_too_large">This file has %1$d words — more than a personal list (limit %2$d). Nothing imported.</string>
     <string name="plume_learned_words_keep">Keep for good (personal dictionary)</string>
     <string name="plume_setup_bilingual_title">Two languages</string>
-    <string name="plume_setup_bilingual_body">Plume has a French and an English dictionary. How should they work together?</string>
+    <string name="plume_setup_bilingual_body">Plume has a dictionary for each of your two languages. How should they work together?</string>
     <string name="plume_setup_bilingual_later">You can change this later in Settings → Languages.</string>
 </resources>

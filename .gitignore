@@ -15,3 +15,6 @@ build-plume*.log
 local.properties
 build-plume*.log
 build-perso.log
+
+# Plume : dictionnaire personnel (noms tirés des mails) — flavor prive, jamais dans git
+plume/res-large-overlay-prive/

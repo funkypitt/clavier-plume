@@ -190,7 +190,8 @@ fun ManageModelScreen(model: ModelInfo = PreviewModels[0], navController: NavHos
             }
         )
 
-        if(finetuningEnabled.value) {
+        // Plume : pas d'entraînement sur le téléphone dans la version Google Play (service de premier plan retiré)
+        if(finetuningEnabled.value && !org.futo.inputmethod.latin.BuildConfig.IS_PLAYSTORE_BUILD) {
             NavigationItem(
                 title = "Finetune model",
                 style = NavigationItemStyle.Misc,

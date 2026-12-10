@@ -15,9 +15,10 @@ import java.util.concurrent.TimeUnit
  * « Exporter la configuration » et se réinjecte dans le dictionnaire avec
  * `build_fr_dict.py --extra-words plume_vocab.tsv`.
  *
- * La 4e colonne « appris » marque les mots absents du dictionnaire que le clavier a fait
- * entrer dans son historique (à la deuxième validation). L'écran « Mots appris » des réglages
- * les liste ; « Oublier » les met dans une file que le clavier vide à l'ouverture suivante.
+ * La 4e colonne « appris » (1) marque les mots absents du dictionnaire que le clavier a fait
+ * entrer dans son historique (à la troisième validation) ; « p » (2.1.6) un mot absent du
+ * dictionnaire déjà validé une ou deux fois, en attente. L'écran « Mots appris » des réglages
+ * liste les deux ; « Oublier » les met dans une file que le clavier vide à l'ouverture suivante.
  *
  * Ignoré : champs mot de passe / e-mail / URL / code, mots de 1 lettre, mots avec chiffres.
  */
@@ -35,6 +36,8 @@ object PlumeVocab {
 
     private val counts = ConcurrentHashMap<String, Int>()   // clé = "lang\tmot"
     private val learned = ConcurrentHashMap.newKeySet<String>()
+    /** Mots absents du dictionnaire, validés moins de LEARN_AT fois (2.1.6 : visibles dans « Mots appris »). */
+    private val pending = ConcurrentHashMap.newKeySet<String>()
     @Volatile private var file: File? = null
     @Volatile private var forgetFile: File? = null
     @Volatile private var dirty = false
@@ -98,7 +101,7 @@ object PlumeVocab {
         if (word == null) return
         val k = key(normalize(word), locale)
         val n = counts[k] ?: return
-        if (n <= 1) { counts.remove(k); learned.remove(k) } else counts[k] = n - 1
+        if (n <= 1) { counts.remove(k); learned.remove(k); pending.remove(k) } else counts[k] = n - 1
         dirty = true
     }
 
@@ -114,8 +117,24 @@ object PlumeVocab {
     fun markLearned(word: CharSequence?, locale: Locale?) {
         if (word == null) return
         val k = key(normalize(word), locale)
+        if (pending.remove(k)) dirty = true
         if (counts.containsKey(k) && learned.add(k)) dirty = true
     }
+
+    /** Mot absent du dictionnaire validé pour la 1re ou 2e fois : en attente de la troisième (2.1.6). */
+    @JvmStatic
+    fun markPending(word: CharSequence?, locale: Locale?) {
+        if (word == null) return
+        val k = key(normalize(word), locale)
+        if (counts.containsKey(k) && !learned.contains(k) && pending.add(k)) dirty = true
+    }
+
+    /** Mots en attente, les plus validés d'abord. */
+    @JvmStatic
+    fun pendingEntries(): List<Entry> = pending.mapNotNull { k ->
+        val (lang, w) = k.split('\t', limit = 2)
+        counts[k]?.let { Entry(w, it, lang) }
+    }.sortedWith(compareByDescending<Entry> { it.count }.thenBy { it.word })
 
     @JvmStatic
     fun unmarkLearned(word: CharSequence?, locale: Locale?) {
@@ -135,6 +154,7 @@ object PlumeVocab {
     fun requestForget(entry: Entry) {
         val k = "${entry.lang}\t${entry.word}"
         learned.remove(k)
+        pending.remove(k)
         counts.remove(k)
         dirty = true
         try {
@@ -178,7 +198,7 @@ object PlumeVocab {
         if (f == null) { importing = false; return }
         executor.execute {
             try {
-                counts.clear(); learned.clear()
+                counts.clear(); learned.clear(); pending.clear()
                 dirty = false
                 loaded = false
                 load(f)
@@ -204,7 +224,11 @@ object PlumeVocab {
             tmp.bufferedWriter().use { out ->
                 for ((key, n) in snapshot) {
                     val (lang, w) = key.split('\t', limit = 2)
-                    out.write(if (key in learned) "$w\t$n\t$lang\t1\n" else "$w\t$n\t$lang\n")
+                    out.write(when (key) {
+                        in learned -> "$w\t$n\t$lang\t1\n"
+                        in pending -> "$w\t$n\t$lang\tp\n"
+                        else -> "$w\t$n\t$lang\n"
+                    })
                 }
             }
             if (!tmp.renameTo(f)) { f.delete(); tmp.renameTo(f) }
@@ -226,6 +250,7 @@ object PlumeVocab {
                     val k = "${parts[2]}\t${parts[0]}"
                     counts.merge(k, n, ::maxOf)          // frappes arrivées avant la lecture
                     if (parts.size >= 4 && parts[3] == "1") learned.add(k)
+                    if (parts.size >= 4 && parts[3] == "p" && k !in learned) pending.add(k)
                 }
             }
         } catch (e: Exception) {

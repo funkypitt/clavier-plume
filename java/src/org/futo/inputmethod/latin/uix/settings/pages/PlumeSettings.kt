@@ -25,6 +25,7 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import org.futo.inputmethod.latin.BuildConfig
 import org.futo.inputmethod.latin.R
+import org.futo.inputmethod.latin.plume.PlumeLook
 import org.futo.inputmethod.latin.settings.Settings
 import org.futo.inputmethod.latin.settings.Settings.PREF_VIBRATION_DURATION_SETTINGS
 import org.futo.inputmethod.latin.uix.KeyHintsSetting
@@ -194,6 +195,19 @@ val PlumeKeyboardMenu = UserSettingsMenu(
     title = R.string.plume_home_keyboard,
     navPath = "keyboard", registerNavPath = true,
     settings = listOf(
+        // Verrou d'apparence (PlumeLook) : en tête, pour la personne qui règle le téléphone d'une autre
+        section(R.string.plume_section_lock),
+        userSettingToggleDataStore(
+            title = R.string.plume_lock_look,
+            subtitle = R.string.plume_lock_look_subtitle,
+            setting = PlumeLook.LockSetting
+        ),
+        userSettingToggleDataStore(
+            title = R.string.plume_one_language,
+            subtitle = R.string.plume_one_language_subtitle,
+            setting = PlumeLook.OneLanguageSetting
+        ),
+
         section(R.string.plume_section_size),
         userSettingNavigationItem(
             title = R.string.plume_keyboard_size_title,

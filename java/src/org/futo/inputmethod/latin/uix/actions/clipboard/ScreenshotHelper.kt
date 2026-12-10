@@ -23,7 +23,10 @@ import org.futo.inputmethod.latin.uix.actions.throwIfDebug
 import org.futo.inputmethod.latin.uix.getSetting
 import org.futo.inputmethod.latin.uix.getSettingFlow
 
+// Plume : la version Google Play n'a pas la permission de lire les photos (réservée par Google aux
+// apps dont c'est la fonction principale) : les captures d'écran du presse-papiers n'y existent pas.
 val SupportsAddingScreenshots = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
+        && !org.futo.inputmethod.latin.BuildConfig.IS_PLAYSTORE_BUILD
 
 interface ScreenshotListener {
     fun onScreenshotAdded(mime: String, uri: Uri)
@@ -126,7 +129,7 @@ class ScreenshotHelper(
 
     private var settingsObservingJob = lifecycleScope.launch {
         context.getSettingFlow(ClipboardSaveScreenshots).collect {
-            if(it && observer == null && hasPermission()) {
+            if(it && SupportsAddingScreenshots && observer == null && hasPermission()) {
                 registerObserver()
             }else if(!it && observer != null) {
                 unregisterObserver()

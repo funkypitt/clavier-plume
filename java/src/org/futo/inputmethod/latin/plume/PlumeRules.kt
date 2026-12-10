@@ -90,13 +90,42 @@ object PlumeRules {
         return token.toString().lowercase(Locale.ROOT) in ABBREVIATIONS
     }
 
+    // Mots-outils des secondes langues possibles. Ils ne comptent que si la langue est installée
+    // (voir [installedLanguages]) : « una » ou « der » tapés par un francophone restent des fautes de frappe.
+    private val PROTECTED_DE = setOf(
+        "der", "die", "das", "den", "dem", "ein", "eine", "einen", "und", "oder", "aber", "ist", "sind", "war",
+        "ich", "du", "er", "sie", "wir", "ihr", "mir", "dir", "uns", "mein", "dein", "sein", "nicht", "kein",
+        "mit", "von", "zu", "zum", "zur", "im", "am", "auf", "aus", "bei", "für", "nach", "wie", "was", "wer", "wo",
+        "ja", "nein", "habe", "hast", "hat", "haben", "bin", "bist", "heute", "auch", "noch", "nur", "dass", "wenn",
+    )
+    private val PROTECTED_IT = setOf(
+        "il", "lo", "gli", "uno", "una", "di", "da", "con", "su", "per", "tra", "fra", "che", "chi", "non",
+        "mi", "ti", "ci", "vi", "io", "lui", "lei", "noi", "voi", "loro", "ma", "se", "come", "dove", "quando",
+        "sono", "sei", "siamo", "ho", "hai", "ha", "oggi", "anche", "più", "già", "del", "della", "dei", "al", "alla",
+        "nel", "nella", "questo", "questa", "è",
+    )
+    private val PROTECTED_ES = setOf(
+        "el", "los", "las", "una", "unos", "unas", "del", "al", "con", "por", "para", "sin", "que", "quien",
+        "no", "sí", "nos", "yo", "tú", "él", "ella", "es", "son", "soy", "eres", "está", "estoy", "hay", "he", "ha",
+        "hoy", "muy", "más", "ya", "pero", "como", "mi", "tu", "su", "este", "esta", "lo", "le", "y",
+    )
+
+    /** Languages of the keyboard's installed subtypes ("fr", "de"…), kept up to date by [PlumeLanguageHint]. */
+    @Volatile @JvmStatic var installedLanguages: Set<String> = emptySet()
+
+    private fun protectedSecond(w: String): Boolean {
+        val l = installedLanguages
+        return ("de" in l && w in PROTECTED_DE) || ("it" in l && w in PROTECTED_IT) || ("es" in l && w in PROTECTED_ES)
+    }
+
     @JvmStatic
     fun isProtectedWord(typedWord: String?, locale: Locale?): Boolean {
         if (typedWord.isNullOrEmpty() || typedWord.length > 7) return false
         val w = typedWord.lowercase(Locale.ROOT).trimEnd('\'')
         return when (locale?.language) {
-            "fr" -> w in PROTECTED_FR || w in PROTECTED_EN   // bilingue : on protège les deux
+            "fr" -> w in PROTECTED_FR || w in PROTECTED_EN || protectedSecond(w)   // bilingue : on protège les deux
             "en" -> w in PROTECTED_EN || w in PROTECTED_FR
+            "de", "it", "es" -> protectedSecond(w) || w in PROTECTED_FR
             else -> false
         }
     }

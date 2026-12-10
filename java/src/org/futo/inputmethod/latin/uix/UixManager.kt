@@ -113,6 +113,7 @@ import org.futo.inputmethod.latin.FoldingOptions
 import org.futo.inputmethod.latin.LanguageSwitcherDialog
 import org.futo.inputmethod.latin.LatinIME
 import org.futo.inputmethod.latin.R
+import org.futo.inputmethod.latin.plume.PlumeLook
 import org.futo.inputmethod.latin.RichInputMethodManager
 import org.futo.inputmethod.latin.SuggestedWords
 import org.futo.inputmethod.latin.SuggestedWords.SuggestedWordInfo
@@ -134,6 +135,7 @@ import org.futo.inputmethod.latin.uix.settings.DataStoreCacheProvider
 import org.futo.inputmethod.latin.uix.settings.pages.ActionBarDisplayedSetting
 import org.futo.inputmethod.latin.uix.settings.pages.InlineAutofillSetting
 import org.futo.inputmethod.latin.uix.settings.useDataStore
+import org.futo.inputmethod.latin.uix.settings.useDataStoreValue
 import org.futo.inputmethod.latin.uix.theme.KeyboardSurfaceShaderBackground
 import org.futo.inputmethod.latin.uix.theme.Typography
 import org.futo.inputmethod.latin.uix.theme.UixThemeAuto
@@ -479,6 +481,7 @@ class UixActionKeyboardManager(val uixManager: UixManager, val latinIME: LatinIM
     }
 
     override fun showResizer() {
+        if(uixManager.plumeLookLocked) return   // Plume : verrou d'apparence
         uixManager.resizers.displayResizer()
 
         if(uixManager.currWindowAction != KeyboardModeAction) {
@@ -616,6 +619,7 @@ class UixManager(private val latinIME: LatinIME) {
 
     private var isActionsExpanded = mutableStateOf(false)
     private fun toggleActionsExpanded() {
+        if(plumeLookLocked) return   // Plume : verrou d'apparence, la rangée d'actions reste comme elle est
         isActionsExpanded.value = !isActionsExpanded.value
         latinIME.deferSetSetting(latinIME, ActionBarExpanded, isActionsExpanded.value)
     }
@@ -628,8 +632,21 @@ class UixManager(private val latinIME: LatinIME) {
 
     private var isShowingActionEditor = mutableStateOf(false)
     fun showActionEditor() {
+        if(plumeLookLocked) return   // Plume : verrou d'apparence
         isShowingActionEditor.value = true
     }
+
+    /**
+     * Plume : vrai quand le verrou d'apparence s'applique (voir PlumeLook). Il ne s'applique jamais
+     * dans l'écran « Taille et modes du clavier » des réglages, qui passe par le clavier lui-même.
+     */
+    val plumeLookLocked: Boolean
+        get() = PlumeLook.isLocked(latinIME) && tutorialMode != TutorialMode.ResizerTutorial
+
+    /** Même chose, observable depuis un composable. */
+    @Composable
+    private fun plumeLookLockedState(): Boolean =
+        useDataStoreValue(PlumeLook.LockSetting) && currTutorialMode.value != TutorialMode.ResizerTutorial
 
     val foldingOptions = mutableStateOf(FoldingOptions(null))
     val floatingPreedit = mutableStateOf<FloatingPreEdit?>(null)
@@ -655,6 +672,11 @@ class UixManager(private val latinIME: LatinIME) {
             rawAction
         else
             ActionRegistry.getActionOverride(latinIME, rawAction)
+
+        // Plume : verrou d'apparence, les actions qui ne changent que l'apparence ne font rien
+        if (plumeLookLocked && PlumeLook.isLookAction(action)) return
+        // Plume : une seule langue, la bascule ne fait rien d'où qu'on l'appelle (touche d'action comprise)
+        if (action == org.futo.inputmethod.latin.uix.actions.SwitchLanguageAction && PlumeLook.oneLanguage(latinIME)) return
 
         if (action.windowImpl != null) {
             enterActionWindowView(action)
@@ -734,6 +756,7 @@ class UixManager(private val latinIME: LatinIME) {
                     keyboardManagerForAction = keyboardManagerForAction,
                     isActionsExpanded = isActionsExpanded.value,
                     toggleActionsExpanded = { toggleActionsExpanded() },
+                    lookLocked = plumeLookLockedState(),
                     quickClipState = run {
                         if(!inlineStuffHiddenByTyping.value) quickClipState.value.filterIfDismissed()
                             else null
@@ -935,6 +958,8 @@ class UixManager(private val latinIME: LatinIME) {
 
     private var languageSwitcherDialog: DialogComposeView? = null
     fun showLanguageSwitcher() {
+        if (PlumeLook.oneLanguage(latinIME)) return   // Plume : une seule langue, pas de liste des langues depuis le clavier
+
         // Dismiss old dialog
         languageSwitcherDialog?.dismiss()
 
@@ -943,6 +968,7 @@ class UixManager(private val latinIME: LatinIME) {
             DataStoreCacheProvider {
                 UixThemeAuto {
                     LanguageSwitcherDialog(
+                        lookLocked = plumeLookLocked,
                         onDismiss = { dialog.dismiss() },
                         switchToIme = {
                             latinIME.lifecycleScope.launch(Dispatchers.Main) {
@@ -1058,6 +1084,12 @@ class UixManager(private val latinIME: LatinIME) {
         // Content
         Box(Modifier.fillMaxWidth()) {
             content(4.dp)
+        }
+
+        // Plume : verrou d'apparence, la barre du bas garde sa place mais ne déplace plus rien
+        if(plumeLookLockedState()) {
+            Spacer(Modifier.fillMaxWidth().height(32.dp))
+            return
         }
 
         // Bottom drag bar
@@ -1223,7 +1255,8 @@ class UixManager(private val latinIME: LatinIME) {
                     resizers.Resizer(this, size)
                 }
 
-                if(size is OneHandedKeyboardSize) {
+                // Plume : sous verrou d'apparence, ni changement de main ni sortie du mode une main
+                if(size is OneHandedKeyboardSize && !plumeLookLockedState()) {
                     OneHandedOptions(size)
                 }
             }
