@@ -346,9 +346,12 @@ fun RowScope.SuggestionItem(words: SuggestedWords, idx: Int, isPrimary: Boolean,
         false -> suggestionStyleAlternative
     }.copy(color = color).withCustomFont(potentiallyCompatEmojiFont)
 
+    // Plume (2.3.0) : « ＋ Ajouter mot » et « ✓ mot ajouté · Annuler » prennent plus de place que les mots
+    val plumeWide = org.futo.inputmethod.latin.plume.PlumeAddWord.isWide(wordInfo)
+
     Box(
         modifier = textButtonModifier
-            .weight(1.0f)
+            .weight(if(plumeWide) 2.0f else 1.0f)
             .fillMaxHeight()
             .combinedClickable(
                 enabled = word != null,
@@ -486,6 +489,9 @@ fun RowScope.SuggestionItems(words: SuggestedWords, onClick: (i: Int) -> Unit, o
         swipeTailRemovePrimarySuggestion = useDataStoreValue(DisplayTop4Setting)
     )
 
+    // Plume (2.3.0) : « ＋ mot » et « ＋ Ajouter Mot » seuls dans la barre se partagent toute la largeur
+    val plumeAddChips = layout.sortedMatches.any { org.futo.inputmethod.latin.plume.PlumeAddWord.isChip(it) }
+
     val suggestionItem = @Composable { suggestion: SuggestedWordInfo? ->
         if(suggestion != null) {
             val idx = words.indexOf(suggestion)
@@ -498,7 +504,7 @@ fun RowScope.SuggestionItems(words: SuggestedWords, onClick: (i: Int) -> Unit, o
                 onLongClick = { onLongClick(idx) },
                 isEmoji = suggestion in layout.emojiMatches
             )
-        } else {
+        } else if(!plumeAddChips) {
             Spacer(Modifier.weight(1.0f))
         }
     }

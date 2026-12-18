@@ -71,6 +71,7 @@ fun KeyboardViewCompose(keyboard: Keyboard?, width: Dp, customThemeCtx: Context?
                         setKeyboard(keyboard)
                     }
                 },
+                update = { view -> if (view.keyboard !== keyboard) view.setKeyboard(keyboard) },
                 modifier = Modifier.scale(scale).size(width, height)
             )
         }

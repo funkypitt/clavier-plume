@@ -37,6 +37,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.key
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -294,11 +295,11 @@ private fun StepLayouts(primary: String, frVariant: String, enVariant: String, f
             Text(stringResource(R.string.plume_setup_layout_for_fr), style = Typography.Body.MediumMl, modifier = Modifier.padding(top = 8.dp, bottom = 4.dp))
             // le choix courant en tête, pour qu'il soit visible sans défiler
             val frIds = listOf("qwertz", "swiss", "azerty", "qwerty")
-            for (id in listOf(frLayout) + frIds.filter { it != frLayout }) LayoutChoice(id, frLocale, frLayout == id) { setFr(id) }
+            for (id in listOf(frLayout) + frIds.filter { it != frLayout }) key(id) { LayoutChoice(id, frLocale, frLayout == id) { setFr(id) } }
         } else {
             Text(if (enVariant.startsWith("en")) stringResource(R.string.plume_setup_layout_for_en) else secondName(enVariant), style = Typography.Body.MediumMl, modifier = Modifier.padding(top = 8.dp, bottom = 4.dp))
             val enIds = secondLayouts(enVariant, frLayout)
-            for (id in listOf(enLayout) + enIds.filter { it != enLayout }) LayoutChoice(id, enLocale, enLayout == id) { setEn(id) }
+            for (id in listOf(enLayout) + enIds.filter { it != enLayout }) key(id) { LayoutChoice(id, enLocale, enLayout == id) { setEn(id) } }
         }
     }
 }

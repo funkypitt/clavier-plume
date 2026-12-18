@@ -213,6 +213,11 @@
     <string name="plume_languages_mode_one">Robuste — une langue à la fois</string>
     <string name="plume_languages_mode_one_subtitle">Seule la langue active corrige ; un mot de l\'autre langue est traité comme une faute tant que vous ne basculez pas.</string>
     <string name="plume_hint_switch_language">Passer en %1$s\u202f?</string>
+    <string name="plume_add_word_chip">＋ Ajouter %1$s</string>
+    <string name="plume_add_word_chip_other">＋ %1$s</string>
+    <string name="plume_add_word_done">✓ %1$s ajouté · Annuler</string>
+    <string name="plume_add_word_dialog_body">« %1$s » n\'est pas dans le dictionnaire. L\'ajouter à votre dictionnaire personnel, l\'oublier, ou le mettre en liste noire définitivement ?</string>
+    <string name="plume_add_word_dialog_add">Ajouter au dictionnaire</string>
     <string name="plume_pdict_import_list">Importer une liste de mots (txt, csv, Gboard, Hunspell, LibreOffice)</string>
     <string name="plume_pdict_import_title">Import</string>
     <string name="plume_pdict_import_report">%1$d ajoutés, %2$d déjà connus, %3$d rejetés</string>

@@ -240,6 +240,7 @@ public final class InputLogic {
         mConnection.finishComposingText(); // On screen rotation in case we were composing, finish composition before resetting
         mConnection.onStartInput();
         org.futo.inputmethod.latin.plume.PlumeLanguageHint.onStartInput();
+        org.futo.inputmethod.latin.plume.PlumeAddWord.onStartInput();
         if (!mWordComposer.getTypedWord().isEmpty()) {
             // For messaging apps that offer send button, the IME does not get the opportunity
             // to capture the last word. This block should capture those uncommitted words.
@@ -463,6 +464,13 @@ public final class InputLogic {
             // Plume : tap sur « Passer en anglais ? » — bascule, rien n'est écrit dans le champ
             inputTransaction.setRequiresUpdateSuggestions();
             org.futo.inputmethod.latin.plume.PlumeLanguageHint.onPicked(mImeHelper.getContext());
+            return inputTransaction;
+        }
+
+        if(org.futo.inputmethod.latin.plume.PlumeAddWord.isChip(suggestionInfo)) {
+            // Plume (2.3.0) : « ＋ Ajouter mot » / « ✓ mot ajouté · Annuler » — rien n'est écrit dans le champ
+            inputTransaction.setRequiresUpdateSuggestions();
+            org.futo.inputmethod.latin.plume.PlumeAddWord.onPicked(mImeHelper.getContext(), suggestionInfo.mWord);
             return inputTransaction;
         }
 
@@ -1940,6 +1948,15 @@ public final class InputLogic {
      * This is mainly applicable for French question marks, so that typing ...??!? would not result
      * in ... ? ? ! ?
      */
+    /** Plume (2.3.0) : là où « ＋ Ajouter mot » ne se propose pas — mêmes conditions que l'apprentissage. */
+    private boolean plumeAddWordBlocked(final SettingsValues settingsValues) {
+        return plumeIsSensitiveField(settingsValues)
+                || !settingsValues.mAutoCorrectionEnabledPerTextFieldSettings
+                || !settingsValues.isPersonalizationEnabled()
+                || settingsValues.mInputAttributes.mNoLearning
+                || mConnection.textBeforeCursorLooksLikeURL();
+    }
+
     /** Plume : champs où la typographie (’ « ») ne doit pas s'appliquer. */
     private static boolean plumeIsSensitiveField(final SettingsValues settingsValues) {
         final InputAttributes a = settingsValues.mInputAttributes;
@@ -2449,6 +2466,8 @@ public final class InputLogic {
             performAdditionToUserHistoryDictionary(inputTransaction.mSettingsValues,
                     originallyTypedWordString, mLastComposedWord.mNgramContext, 1);
         }
+        final boolean plumeRevertAutoCap =
+                mLastComposedWord.mCapitalizedMode == WordComposer.CAPS_MODE_AUTO_SHIFTED;
         final String stringToCommit = originallyTypedWord +
                 (usePhantomSpace ? "" : separatorString);
         final SpannableString textToCommit = new SpannableString(stringToCommit);
@@ -2506,6 +2525,12 @@ public final class InputLogic {
                     mImeHelper.getCodepointCoordinates(codePoints));
             setComposingTextInternal(getTextWithUnderline(textToCommit.toString()), 1);
         }
+        // Plume (2.3.0) : la correction vient d'être annulée — le mot rétabli, s'il est inconnu, se propose
+        // à l'ajout (« ＋ Ajouter mot »)
+        org.futo.inputmethod.latin.plume.PlumeAddWord.onWordCommitted(mImeHelper.getContext(),
+                originallyTypedWordString, plumeRevertAutoCap, getDictionaryFacilitatorLocale(),
+                mDictionaryFacilitator, mConnection.getTextBeforeCursor(64, 0),
+                plumeAddWordBlocked(settingsValues));
         // Don't restart suggestion yet. We'll restart if the user deletes the separator.
         mLastComposedWord = LastComposedWord.NOT_A_COMPOSED_WORD;
 
@@ -2944,7 +2969,10 @@ public final class InputLogic {
 
         final SuggestedWordInfo autoCorrectionOrNull = mWordComposer.getAutoCorrectionOrNull();
         final String typedWord = mWordComposer.getTypedWord();
-        final String stringToCommit = (autoCorrectionOrNull != null)
+        // Plume (2.3.0) : le mot en cours vient d'être ajouté au dictionnaire par l'appui long — la correction
+        // calculée avant l'ajout (« kardin » → « jardin », vu sur l'émulateur) ne s'applique plus
+        final String stringToCommit = (autoCorrectionOrNull != null
+                && !org.futo.inputmethod.latin.plume.PlumeAddWord.justAdded(typedWord))
                 ? autoCorrectionOrNull.mWord : typedWord;
         if (stringToCommit != null) {
             if (TextUtils.isEmpty(typedWord)) {
@@ -2994,6 +3022,12 @@ public final class InputLogic {
         if (org.futo.inputmethod.latin.plume.PlumeLanguageHint.isLabel(chosenWord)) {
             mWordComposer.reset(true);
             org.futo.inputmethod.latin.plume.PlumeLanguageHint.onPicked(mImeHelper.getContext());
+            return;
+        }
+        // Plume (2.3.0) : pas plus que celui des boutons « ＋ Ajouter » / « ✓ ajouté · Annuler »
+        if (org.futo.inputmethod.latin.plume.PlumeAddWord.isLabel(chosenWord)) {
+            mWordComposer.reset(true);
+            org.futo.inputmethod.latin.plume.PlumeAddWord.onPicked(mImeHelper.getContext(), chosenWord);
             return;
         }
         long startTimeMillis = 0;
@@ -3046,6 +3080,11 @@ public final class InputLogic {
                 && mDictionaryFacilitator.isInShippedDictionary(plumeTyped)) ? plumeTyped : chosenWord;
         mDictionaryFacilitator.onWordCommitted(chosenWord);
         TypoLogger.countWord();   // dénominateur de la mesure (mots validés)
+        // Plume (2.3.0) : mot inconnu → la barre proposera « ＋ Ajouter mot » (dictionnaire personnel)
+        org.futo.inputmethod.latin.plume.PlumeAddWord.onWordCommitted(mImeHelper.getContext(), chosenWord,
+                mWordComposer.wasAutoCapitalized() && !mWordComposer.isMostlyCaps(), locale,
+                mDictionaryFacilitator, mConnection.getTextBeforeCursor(64, 0),
+                plumeAddWordBlocked(settingsValues) || mWordComposer.isBatchMode());
         // Plume : un segment d'URL ou d'adresse (« gallaz » dans « www.gallaz.ch ») n'est ni compté dans le
         // vocabulaire personnel ni appris — mesuré le 2026-09-12 : « gallaz » appris après quatre URL
         if (!mConnection.textBeforeCursorLooksLikeURL()) {

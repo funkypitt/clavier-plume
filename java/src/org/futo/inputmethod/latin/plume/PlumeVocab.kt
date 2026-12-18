@@ -129,6 +129,21 @@ object PlumeVocab {
         if (counts.containsKey(k) && !learned.contains(k) && pending.add(k)) dirty = true
     }
 
+    /** Vrai si le clavier a déjà retenu ce mot (troisième validation). */
+    @JvmStatic
+    fun isLearned(word: CharSequence?, locale: Locale?): Boolean {
+        if (word == null) return false
+        return learned.contains(key(normalize(word), locale))
+    }
+
+    /** Le mot vient d'entrer au dictionnaire personnel (« ＋ Ajouter », 2.3.0) : il n'est plus « en cours ». */
+    @JvmStatic
+    fun settle(word: CharSequence?, locale: Locale?) {
+        if (word == null) return
+        val k = key(normalize(word), locale)
+        if (pending.remove(k) or learned.remove(k)) dirty = true
+    }
+
     /** Mots en attente, les plus validés d'abord. */
     @JvmStatic
     fun pendingEntries(): List<Entry> = pending.mapNotNull { k ->

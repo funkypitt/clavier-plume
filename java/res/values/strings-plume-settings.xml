@@ -199,6 +199,11 @@
     <string name="plume_languages_mode_one">Robust — one language at a time</string>
     <string name="plume_languages_mode_one_subtitle">Only the active language corrects; a word from the other language is treated as a typo until you switch.</string>
     <string name="plume_hint_switch_language">Switch to %1$s?</string>
+    <string name="plume_add_word_chip">＋ Add %1$s</string>
+    <string name="plume_add_word_chip_other">＋ %1$s</string>
+    <string name="plume_add_word_done">✓ %1$s added · Undo</string>
+    <string name="plume_add_word_dialog_body">\"%1$s\" is not in the dictionary. Add it to your personal dictionary, forget it, or blacklist it for good?</string>
+    <string name="plume_add_word_dialog_add">Add to dictionary</string>
     <string name="plume_pdict_import_list">Import a word list (txt, csv, Gboard, Hunspell, LibreOffice)</string>
     <string name="plume_pdict_import_title">Import</string>
     <string name="plume_pdict_import_report">%1$d added, %2$d already known, %3$d rejected</string>

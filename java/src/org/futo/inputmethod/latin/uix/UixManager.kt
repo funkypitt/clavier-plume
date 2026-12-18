@@ -896,6 +896,7 @@ class UixManager(private val latinIME: LatinIME) {
     val activeDialogRequest: MutableState<ActiveDialogRequest?> = mutableStateOf(null)
     val activeDialogRequestDismissed: MutableState<Boolean> = mutableStateOf(true)
 
+    @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
     @Composable
     fun BoxScope.ForgetWordDialog() {
         AnimatedVisibility(
@@ -936,7 +937,8 @@ class UixManager(private val latinIME: LatinIME) {
                                     style = Typography.Body.Medium
                                 )
 
-                                Row {
+                                // Plume (2.3.0) : quatre choix (« Ajouter au dictionnaire ») ne tiennent pas sur une ligne
+                                androidx.compose.foundation.layout.FlowRow {
                                     activeDialogRequest.value?.options?.forEach {
                                         TextButton(
                                             onClick = {
@@ -1543,10 +1545,20 @@ class UixManager(private val latinIME: LatinIME) {
     }
 
     fun requestForgetWord(suggestedWordInfo: SuggestedWords.SuggestedWordInfo) {
+        // Plume (2.3.0) : un mot absent des dictionnaires peut s'ajouter au dictionnaire personnel d'ici
+        val canAdd = suggestedWordInfo.mKindAndFlags != SuggestedWordInfo.KIND_EMOJI_SUGGESTION
+                && latinIME.plumeCanAddWord(suggestedWordInfo.mWord)
         keyboardManagerForAction.requestDialog(
-            latinIME.getString(R.string.keyboard_suggest_forget_body, suggestedWordInfo.mWord),
+            latinIME.getString(
+                if(canAdd) R.string.plume_add_word_dialog_body else R.string.keyboard_suggest_forget_body,
+                suggestedWordInfo.mWord),
             listOf(
                 DialogRequestItem(latinIME.getString(R.string.cancel)) { },
+            ) + (if(canAdd) listOf(
+                DialogRequestItem(latinIME.getString(R.string.plume_add_word_dialog_add)) {
+                    latinIME.plumeAddWordToDictionary(suggestedWordInfo)
+                }
+            ) else listOf()) + listOf(
                 DialogRequestItem(latinIME.getString(R.string.keyboard_suggest_forget_learned_word)) {
                     latinIME.forgetLearnedWord(suggestedWordInfo)
                 },

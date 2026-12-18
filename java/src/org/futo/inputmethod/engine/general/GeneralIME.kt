@@ -786,10 +786,17 @@ class GeneralIME(val helper: IMEHelper) : IMEInterface, WordLearner, SuggestionS
         helper.setNeutralSuggestionStrip(expandableCfg)
     }
 
+    /** Plume (2.3.0) : l'appui long sur [word] peut-il proposer « Ajouter au dictionnaire » ? */
+    fun plumeCanAddWord(word: String?): Boolean =
+        org.futo.inputmethod.latin.plume.PlumeAddWord.canAdd(word, dictionaryFacilitator.primaryLocale, dictionaryFacilitator)
+
     override fun showSuggestionStrip(wordsIn: SuggestedWords?) {
+        val composing = inputLogic.mWordComposer.isComposingWord()
         val words = org.futo.inputmethod.latin.plume.PlumeLanguageHint.inject(
-            org.futo.inputmethod.latin.plume.PlumeRevertChip.inject(wordsIn, inputLogic),
-            helper.context, dictionaryFacilitator.primaryLocale, inputLogic.mWordComposer.isComposingWord())
+            org.futo.inputmethod.latin.plume.PlumeAddWord.inject(
+                org.futo.inputmethod.latin.plume.PlumeRevertChip.inject(wordsIn, inputLogic),
+                helper.context, if(composing) null else inputLogic.mConnection.getTextBeforeCursor(64, 0), composing),
+            helper.context, dictionaryFacilitator.primaryLocale, composing)
         inputLogic.setSuggestedWords(words)
 
         if(settings.current.isSuggestionsEnabledPerUserSettings) {

@@ -1,0 +1,3 @@
+• Ajouter un mot inconnu au dictionnaire en un geste : « ＋ Ajouter » apparaît dans la barre après l'avoir tapé (ou par appui long sur une suggestion).
+• Les noms composés (Yverdon-les-Bains) sont proposés en entier.
+• Prise en main : l'aperçu de chaque disposition correspond enfin à son nom.

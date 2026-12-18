@@ -843,7 +843,35 @@ class LatinIME : InputMethodServiceCompose(), LatinIMELegacy.SuggestionStripCont
     }
 
     fun requestForgetWord(suggestedWordInfo: SuggestedWordInfo) {
+        // Plume (2.3.0) : nos boutons « ＋ Ajouter » / « ✓ ajouté · Annuler » ne sont pas des mots à oublier
+        if (org.futo.inputmethod.latin.plume.PlumeAddWord.isChip(suggestedWordInfo)
+            || suggestedWordInfo.isKindOf(SuggestedWordInfo.KIND_PLUME_LANG_HINT)) return
         uixManager.requestForgetWord(suggestedWordInfo)
+    }
+
+    /** Plume (2.3.0) : vrai si [word] n'est dans aucun dictionnaire (livré, contacts, personnel). */
+    fun plumeCanAddWord(word: String?): Boolean {
+        val ime = imeManager.getActiveIME(Settings.getInstance().current)
+        return ime is org.futo.inputmethod.engine.general.GeneralIME && ime.plumeCanAddWord(word)
+    }
+
+    /** Plume (2.3.0) : appui long → « Ajouter au dictionnaire » : dictionnaire personnel, permanent. */
+    fun plumeAddWordToDictionary(suggestedWordInfo: SuggestedWordInfo?) = lifecycleScope.launch {
+        val word = suggestedWordInfo?.mWord ?: return@launch
+        val settings = Settings.getInstance().current
+        org.futo.inputmethod.latin.plume.PlumeAddWord.add(this@LatinIME, word, settings.mLocale)
+        // le mot quitte l'historique appris : le dictionnaire personnel le porte désormais
+        imeManager.getActiveIME(settings).let { ime ->
+            if (ime is WordLearner) {
+                ime.removeFromHistory(word, NgramContext.EMPTY_PREV_WORDS_INFO, -1, Constants.NOT_A_CODE)
+            }
+            // le dictionnaire personnel se relit en arrière-plan : tant que la barre garde ses anciennes
+            // suggestions, l'espace corrigerait encore le mot qu'on vient d'ajouter (vu sur l'émulateur)
+            for (wait in longArrayOf(0L, 400L, 1200L)) {
+                kotlinx.coroutines.delay(wait)
+                withContext(Dispatchers.Main) { ime.requestSuggestionRefresh() }
+            }
+        }
     }
 
     fun blacklistWord(suggestedWordInfo: SuggestedWordInfo?) = lifecycleScope.launch {
